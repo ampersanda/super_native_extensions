@@ -388,6 +388,24 @@ impl PlatformMenuContext {
             recognizer.setCancelsTouchesInView(false);
             self.view.addGestureRecognizer(&recognizer);
         }
+
+        // FORK PATCH: UIContextMenuInteraction installs its own internal
+        // recognizers on the view, and those keep their UIKit defaults, which
+        // delay and cancel touch delivery to Flutter. A scroll that STARTS on
+        // a ContextMenuWidget then releases with a broken velocity estimate,
+        // so flings die at the finger ("snaps when let go"). Forcing every
+        // recognizer on the view to hands-off delivery keeps Flutter's
+        // velocity tracker fed; the interaction still fires on a real long
+        // press.
+        unsafe {
+            if let Some(recognizers) = self.view.gestureRecognizers() {
+                for r in recognizers.iter() {
+                    r.setDelaysTouchesBegan(false);
+                    r.setDelaysTouchesEnded(false);
+                    r.setCancelsTouchesInView(false);
+                }
+            }
+        }
     }
 
     pub fn menu_active(&self) -> bool {
