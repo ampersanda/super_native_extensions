@@ -150,3 +150,21 @@ static void swizzleTextInputPlugin() {
   swizzle(@selector(paste:), cls, @selector(paste_:), replacement);
   swizzle(@selector(selectAll:), cls, @selector(selectAll_:), replacement);
 }
+
+// SPM builds link the prebuilt Rust staticlib with ordinary archive
+// semantics, so any object the linker sees no reference to is never
+// pulled in (CocoaPods used -force_load instead). Dart resolves these
+// three via DynamicLibrary.process(), which a static linker cannot see,
+// so this file takes their addresses to force their objects into the
+// binary. Lives in this file because the plugin class is always
+// referenced by the generated plugin registrant, guaranteeing this
+// object is loaded.
+extern void super_native_extensions_init_message_channel_context(void);
+extern void super_native_extensions_stream_write(void);
+extern void super_native_extensions_stream_close(void);
+
+__attribute__((used)) static void *const SNEKeepAliveForDartFFI[] = {
+    (void *)super_native_extensions_init_message_channel_context,
+    (void *)super_native_extensions_stream_write,
+    (void *)super_native_extensions_stream_close,
+};
